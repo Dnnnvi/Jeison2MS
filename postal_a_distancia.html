@@ -53,7 +53,7 @@
 </head>
 <body>
   <button class="stage" id="stage" type="button" aria-label="Postal animada que se dobla y se abre. Pulsa para pausar o reanudar.">
-    <canvas id="c" width="900" height="1200" role="img" aria-label="Estampilla dibujada a mano con un avión y el texto: A distancia no nos separa, hecha de caracteres de colores"></canvas>
+    <canvas id="c" width="900" height="1200" role="img" aria-label="Estampilla dibujada a mano con un avión y el texto: A distancia não nos separa, hecha de caracteres de colores"></canvas>
   </button>
   <button class="mus" id="mus" type="button" aria-pressed="false">♪ música: apagada</button>
   <p class="hint" id="hint" aria-live="polite">toca la postal para pausar</p>
@@ -80,7 +80,7 @@
   const rnd = mulberry32(5);
   const uni = (a, b) => a + (b - a) * rnd();
 
-  // chispitas al abrirse y estrellas de fondo
+  // Chispitas al abrirse y estrellas de fondo
   const SPARKS = Array.from({ length: 60 }, () => {
     const born = uni(3.5, 5.0), ang = uni(0, 6.2832), vel = uni(10, 34), life = uni(1.6, 2.6);
     return { born, ang, vel, life };
@@ -90,175 +90,307 @@
     return { r, c, ph, sp };
   });
 
-  // ---------- generación procedural de las 3 caras (281 x 667 px) ----------
-  function makeCardCanvas(drawFn) {
-    const cv = document.createElement("canvas");
-    cv.width = WH;
-    cv.height = TH;
-    const g = cv.getContext("2d", { willReadFrequently: true });
-    g.fillStyle = "#000000";
-    g.fillRect(0, 0, WH, TH);
-    drawFn(g, WH, TH);
-    return g.getImageData(0, 0, WH, TH).data;
+  // ---------- Dibujo fiel de tu estampilla (562 x 667 dividida en FL y FR) ----------
+  function strokePoly(g, pts, close = false) {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    if (close) g.closePath();
+    g.stroke();
   }
 
-  function drawPlane(g, cx, cy, scale, angle) {
-    g.save();
-    g.translate(cx, cy);
-    g.rotate(angle);
-    g.scale(scale, scale);
-    g.fillStyle = "#ffe680";
-    g.strokeStyle = "#ffffff";
-    g.lineWidth = 3;
+  function strokeCurve(g, pts) {
     g.beginPath();
-    g.moveTo(36, 0);
-    g.lineTo(-28, -22);
-    g.lineTo(-14, 0);
-    g.lineTo(-28, 22);
-    g.closePath();
-    g.fill();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+      const my = (pts[i][1] + pts[i + 1][1]) * 0.5;
+      g.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+    }
+    const last = pts[pts.length - 1];
+    g.lineTo(last[0], last[1]);
     g.stroke();
-    g.beginPath();
-    g.moveTo(36, 0);
-    g.lineTo(-14, 0);
-    g.stroke();
-    g.restore();
+  }
+
+  function buildStampOutline() {
+    // Borde dentado rectangular con ligero trazo orgánico a mano
+    const xL = 64, xR = 498, yT = 76, yB = 590, tooth = 24;
+    const topN = 8, sideN = 9;
+    const pts = [];
+
+    // Borde superior (izquierda a derecha)
+    pts.push([xL - 8, yT]);
+    for (let i = 0; i < topN; i++) {
+      const a = xL + (i + 0.14) * ((xR - xL) / topN);
+      const b = xL + (i + 0.64) * ((xR - xL) / topN);
+      const wob = (i % 2 === 0 ? -2 : 2);
+      pts.push([a, yT + wob], [a - 1, yT - tooth + wob], [b + 1, yT - tooth - wob], [b, yT - wob]);
+    }
+    pts.push([xR, yT]);
+
+    // Borde derecho (arriba a abajo)
+    for (let i = 0; i < sideN; i++) {
+      const a = yT + (i + 0.15) * ((yB - yT) / sideN);
+      const b = yT + (i + 0.63) * ((yB - yT) / sideN);
+      const wob = (i % 2 === 0 ? 2 : -2);
+      pts.push([xR + wob, a], [xR + tooth + wob, a - 1], [xR + tooth - wob, b + 1], [xR - wob, b]);
+    }
+    pts.push([xR, yB]);
+
+    // Borde inferior (derecha a izquierda)
+    for (let i = topN - 1; i >= 0; i--) {
+      const b = xL + (i + 0.72) * ((xR - xL) / topN);
+      const a = xL + (i + 0.22) * ((xR - xL) / topN);
+      const wob = (i % 2 === 0 ? 2 : -2);
+      pts.push([b, yB + wob], [b + 1, yB + tooth + wob], [a - 1, yB + tooth - wob], [a, yB - wob]);
+    }
+    pts.push([xL, yB]);
+
+    // Borde izquierdo (abajo a arriba)
+    for (let i = sideN - 1; i >= 0; i--) {
+      const b = yT + (i + 0.74) * ((yB - yT) / sideN);
+      const a = yT + (i + 0.24) * ((yB - yT) / sideN);
+      const wob = (i % 2 === 0 ? -2 : 2);
+      pts.push([xL + wob, b], [xL - tooth + wob, b + 1], [xL - tooth - wob, a - 1], [xL - wob, a]);
+    }
+    return pts;
+  }
+
+  function drawHandLettering(g) {
+    g.lineCap = "round";
+    g.lineJoin = "round";
+
+    // "2 MS" arriba a la izquierda
+    g.strokeStyle = "#cfc7ee";
+    g.lineWidth = 4.6;
+    // 2
+    strokeCurve(g, [[114, 134], [122, 126], [130, 133], [123, 144], [113, 152], [131, 151]]);
+    // M
+    strokePoly(g, [[143, 151], [144, 128], [152, 141], [160, 127], [161, 151]]);
+    // S
+    strokeCurve(g, [[178, 128], [169, 128], [169, 138], [178, 141], [177, 150], [167, 150]]);
+
+    // "A distancia"
+    g.strokeStyle = "#ffcad4";
+    g.lineWidth = 5.4;
+    // A
+    strokePoly(g, [[132, 195], [149, 166], [159, 194]]);
+    strokePoly(g, [[132, 185], [165, 181]]);
+    // d
+    strokeCurve(g, [[197, 183], [186, 184], [185, 194], [196, 193], [199, 166], [199, 195]]);
+    // i
+    strokePoly(g, [[211, 183], [211, 194]]);
+    strokePoly(g, [[211, 173], [211, 175]]);
+    // s
+    strokeCurve(g, [[231, 182], [222, 182], [222, 188], [231, 190], [230, 195], [221, 195]]);
+    // t
+    strokePoly(g, [[244, 170], [244, 195]]);
+    strokePoly(g, [[238, 181], [252, 180]]);
+    // a
+    strokeCurve(g, [[270, 183], [260, 183], [259, 193], [269, 192], [271, 183], [272, 194]]);
+    // n
+    strokeCurve(g, [[283, 194], [283, 183], [292, 182], [294, 194]]);
+    // c
+    strokeCurve(g, [[316, 182], [306, 183], [306, 193], [316, 193]]);
+    // i
+    strokePoly(g, [[327, 183], [327, 194]]);
+    strokePoly(g, [[327, 173], [327, 175]]);
+    // a
+    strokeCurve(g, [[351, 183], [340, 183], [339, 193], [349, 192], [352, 183], [353, 194]]);
+
+    // "não" a la derecha debajo de "distancia"
+    g.strokeStyle = "#ffe680";
+    g.lineWidth = 5.4;
+    // tilde ~
+    strokeCurve(g, [[349, 219], [356, 214], [364, 220], [371, 215]]);
+    // n
+    strokeCurve(g, [[349, 243], [350, 229], [361, 228], [363, 243]]);
+    // a
+    strokeCurve(g, [[384, 230], [374, 230], [373, 242], [383, 241], [385, 230], [386, 243]]);
+    // o
+    strokeCurve(g, [[402, 229], [394, 231], [395, 242], [405, 241], [404, 229]]);
+
+    // "nos" abajo a la izquierda
+    g.strokeStyle = "#ffe680";
+    g.lineWidth = 5.4;
+    // n
+    strokeCurve(g, [[125, 476], [127, 459], [138, 458], [139, 475]]);
+    // o
+    strokeCurve(g, [[155, 460], [147, 462], [148, 474], [158, 473], [157, 460]]);
+    // s
+    strokeCurve(g, [[177, 460], [167, 460], [167, 467], [177, 469], [176, 475], [166, 475]]);
+
+    // "separa" abajo al centro
+    g.strokeStyle = "#ffcad4";
+    g.lineWidth = 5.6;
+    // s
+    strokeCurve(g, [[222, 520], [211, 520], [211, 527], [222, 530], [220, 537], [209, 537]]);
+    // e
+    strokeCurve(g, [[232, 528], [244, 527], [242, 520], [232, 522], [233, 535], [244, 535]]);
+    // p
+    strokePoly(g, [[256, 520], [256, 546]]);
+    strokeCurve(g, [[256, 521], [268, 520], [269, 531], [256, 533]]);
+    // a
+    strokeCurve(g, [[292, 521], [280, 521], [279, 534], [291, 533], [293, 521], [294, 535]]);
+    // r
+    strokeCurve(g, [[306, 535], [306, 521], [315, 520], [319, 523]]);
+    // a
+    strokeCurve(g, [[340, 521], [328, 521], [327, 534], [339, 533], [341, 521], [342, 535]]);
+  }
+
+  function drawAirplane(g) {
+    g.lineCap = "round";
+    g.lineJoin = "round";
+
+    // Fuselaje central apuntando arriba (x ≈ 281)
+    g.strokeStyle = "#7bdff2";
+    g.lineWidth = 6;
+    strokeCurve(g, [
+      [269, 444], [269, 315], [271, 255], [281, 243],
+      [291, 255], [293, 315], [294, 444]
+    ]);
+
+    // Líneas de sombreado horizontal en el lado izquierdo del fuselaje
+    g.lineWidth = 3.6;
+    for (let y = 356; y <= 438; y += 11) {
+      strokePoly(g, [[269, y], [281, y - 2]]);
+    }
+
+    // Ala izquierda (barrida hacia abajo)
+    g.strokeStyle = "#7bdff2";
+    g.lineWidth = 6;
+    strokePoly(g, [[267, 314], [142, 391], [146, 415], [268, 353]]);
+
+    // Sombreado diagonal en el ala izquierda
+    g.lineWidth = 3.5;
+    for (let i = 0; i < 8; i++) {
+      const t = 0.14 + i * 0.1;
+      const x1 = 146 + t * (267 - 146);
+      const y1 = 413 + t * (352 - 413);
+      strokePoly(g, [[x1, y1], [x1 + 18, y1 - 16]]);
+    }
+
+    // Ala derecha
+    g.lineWidth = 6;
+    strokePoly(g, [[295, 314], [420, 391], [416, 415], [294, 353]]);
+
+    // 4 turbinas sobre las alas + rayitas superiores
+    g.strokeStyle = "#ffe680";
+    g.lineWidth = 5;
+    const engines = [
+      [223, 338, -0.5],
+      [174, 369, -0.5],
+      [339, 338, 0.5],
+      [388, 369, 0.5]
+    ];
+    for (const [ex, ey, dir] of engines) {
+      strokeCurve(g, [[ex - 9, ey + 5], [ex - 6, ey - 14], [ex + 6, ey - 14], [ex + 9, ey + 5]]);
+      g.lineWidth = 3.5;
+      strokePoly(g, [[ex - 5 + dir * 2, ey - 23], [ex - 7 + dir * 2, ey - 31]]);
+      strokePoly(g, [[ex + 5 + dir * 2, ey - 23], [ex + 6 + dir * 2, ey - 31]]);
+      g.lineWidth = 5;
+    }
+
+    // Estabilizadores de cola
+    g.strokeStyle = "#7bdff2";
+    g.lineWidth = 5.5;
+    // Cola izquierda
+    strokePoly(g, [[269, 444], [218, 472], [220, 492], [278, 474]]);
+    // Cola derecha
+    strokePoly(g, [[294, 444], [345, 472], [343, 492], [285, 474]]);
+    // Timón vertical central
+    strokePoly(g, [[281, 452], [281, 487]]);
+
+    // Sombreado horizontal en ambos lados de la cola
+    g.lineWidth = 3.3;
+    for (let i = 0; i < 3; i++) {
+      const y = 468 + i * 8;
+      strokePoly(g, [[224 + i * 8, y], [267, y - 3]]);
+      strokePoly(g, [[296, y - 3], [339 - i * 8, y]]);
+    }
   }
 
   function buildTextures() {
-    // FL: mitad izquierda interior (cielo, avión y estela hacia el centro)
-    const fl = makeCardCanvas((g, w, h) => {
-      g.fillStyle = "#211a3e";
-      g.fillRect(8, 8, w - 8, h - 16);
+    const fullW = WH * 2, fullH = TH;
+    const cv = document.createElement("canvas");
+    cv.width = fullW;
+    cv.height = fullH;
+    const g = cv.getContext("2d", { willReadFrequently: true });
 
-      g.strokeStyle = "#b996ff";
-      g.lineWidth = 6;
-      g.strokeRect(16, 16, w - 20, h - 32);
+    // Fondo negro fuera de la estampilla para que se vean las estrellas
+    g.fillStyle = "#000000";
+    g.fillRect(0, 0, fullW, fullH);
 
-      // Luna creciente
-      g.fillStyle = "#ffe680";
-      g.beginPath();
-      g.arc(74, 96, 26, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#211a3e";
-      g.beginPath();
-      g.arc(85, 89, 22, 0, Math.PI * 2);
-      g.fill();
+    // Relleno sutil dentro de la estampilla para darle textura de papel
+    const stampPts = buildStampOutline();
+    g.fillStyle = "#16122b";
+    g.beginPath();
+    g.moveTo(stampPts[0][0], stampPts[0][1]);
+    for (let i = 1; i < stampPts.length; i++) g.lineTo(stampPts[i][0], stampPts[i][1]);
+    g.closePath();
+    g.fill();
 
-      // Estela punteada hacia la derecha
-      g.save();
-      g.strokeStyle = "#7bdff2";
-      g.lineWidth = 5;
-      g.setLineDash([10, 10]);
-      g.beginPath();
-      g.moveTo(45, 420);
-      g.bezierCurveTo(110, 460, 130, 290, 215, 250);
-      g.lineTo(w, 225);
-      g.stroke();
-      g.restore();
+    // Contorno dentado de la estampilla
+    g.strokeStyle = "#b996ff";
+    g.lineWidth = 6.2;
+    g.lineJoin = "round";
+    g.lineCap = "round";
+    strokePoly(g, stampPts, true);
 
-      // Avión de papel
-      drawPlane(g, 195, 255, 1.35, -0.25);
+    // Marco interior rectangular
+    g.strokeStyle = "#cfc7ee";
+    g.lineWidth = 5.5;
+    strokePoly(g, [[96, 110], [466, 110], [466, 556], [96, 556]], true);
 
-      // Nubes suaves abajo
-      g.fillStyle = "#8c7ae6";
-      for (const [cx, cy, r] of [[65, 555, 28], [98, 548, 34], [135, 558, 26], [195, 585, 24], [225, 580, 28]]) {
-        g.beginPath();
-        g.arc(cx, cy, r, 0, Math.PI * 2);
-        g.fill();
-      }
-    });
+    // Estrella brillante arriba a la derecha con tallo vertical largo
+    g.strokeStyle = "#ffe680";
+    g.lineWidth = 4.6;
+    strokePoly(g, [[416, 123], [416, 195]]);
+    strokePoly(g, [[398, 148], [434, 148]]);
+    strokePoly(g, [[406, 138], [426, 158]]);
+    strokePoly(g, [[426, 138], [406, 158]]);
 
-    // FR: mitad derecha interior (estampilla + mensaje "A distancia no nos separa")
-    const fr = makeCardCanvas((g, w, h) => {
-      g.fillStyle = "#211a3e";
-      g.fillRect(0, 8, w - 8, h - 16);
+    // Textos manuscritos y avión central
+    drawHandLettering(g);
+    drawAirplane(g);
 
-      g.strokeStyle = "#b996ff";
-      g.lineWidth = 6;
-      g.strokeRect(4, 16, w - 20, h - 32);
+    const fl = g.getImageData(0, 0, WH, TH).data;
+    const fr = g.getImageData(WH, 0, WH, TH).data;
 
-      // Estampilla superior derecha
-      const sx = w - 122, sy = 38, sw = 92, sh = 108;
-      g.fillStyle = "#332861";
-      g.fillRect(sx, sy, sw, sh);
-      g.strokeStyle = "#ffcad4";
-      g.lineWidth = 4;
-      g.setLineDash([6, 5]);
-      g.strokeRect(sx, sy, sw, sh);
-      g.setLineDash([]);
-      drawPlane(g, sx + sw / 2, sy + sh / 2, 0.85, -0.35);
+    // Reverso (BR) cuando la postal está doblada
+    const bcv = document.createElement("canvas");
+    bcv.width = WH;
+    bcv.height = TH;
+    const bg = bcv.getContext("2d", { willReadFrequently: true });
+    bg.fillStyle = "#000000";
+    bg.fillRect(0, 0, WH, TH);
+    bg.fillStyle = "#1b1636";
+    bg.fillRect(0, 76, WH - 45, 514);
+    bg.strokeStyle = "#b996ff";
+    bg.lineWidth = 6;
+    bg.strokeRect(2, 80, WH - 52, 506);
 
-      // Matasellos circular
-      g.strokeStyle = "#7bdff2";
-      g.lineWidth = 3;
-      g.beginPath();
-      g.arc(sx - 6, sy + 78, 26, 0, Math.PI * 2);
-      g.stroke();
+    // Matasellos y ondas en el reverso
+    bg.strokeStyle = "#ffe680";
+    bg.lineWidth = 4.5;
+    bg.beginPath();
+    bg.arc(115, 220, 44, 0, Math.PI * 2);
+    bg.stroke();
+    bg.beginPath();
+    bg.arc(115, 220, 32, 0, Math.PI * 2);
+    bg.stroke();
 
-      // Continuación de la estela desde la bisagra
-      g.save();
-      g.strokeStyle = "#7bdff2";
-      g.lineWidth = 5;
-      g.setLineDash([10, 10]);
-      g.beginPath();
-      g.moveTo(0, 225);
-      g.quadraticCurveTo(95, 195, sx - 10, sy + 78);
-      g.stroke();
-      g.restore();
+    bg.strokeStyle = "#7bdff2";
+    bg.lineWidth = 4;
+    for (let k = 0; k < 3; k++) {
+      const y = 315 + k * 24;
+      bg.beginPath();
+      bg.moveTo(42, y);
+      bg.bezierCurveTo(85, y - 14, 135, y + 14, 185, y);
+      bg.stroke();
+    }
 
-      // Texto principal en bloques grandes para que se lea claro en ASCII
-      g.fillStyle = "#ffffff";
-      g.textAlign = "center";
-      g.font = 'bold 31px ui-monospace, "DejaVu Sans Mono", monospace';
-      g.fillText("A DISTANCIA", w / 2, 315);
-      g.fillStyle = "#ffe680";
-      g.fillText("NO NOS", w / 2, 365);
-      g.fillStyle = "#ffcad4";
-      g.fillText("SEPARA", w / 2, 415);
-
-      // Líneas decorativas tipo postal
-      g.strokeStyle = "#9d8df1";
-      g.lineWidth = 4;
-      for (let i = 0; i < 3; i++) {
-        const y = 490 + i * 38;
-        g.beginPath();
-        g.moveTo(36, y);
-        g.lineTo(w - 36, y);
-        g.stroke();
-      }
-    });
-
-    // BR: portada exterior cuando la postal está doblada
-    const br = makeCardCanvas((g, w, h) => {
-      g.fillStyle = "#2b2152";
-      g.fillRect(0, 8, w - 8, h - 16);
-
-      g.strokeStyle = "#ffe680";
-      g.lineWidth = 6;
-      g.strokeRect(8, 18, w - 24, h - 36);
-
-      // Solapas de sobre
-      g.strokeStyle = "#b996ff";
-      g.lineWidth = 4;
-      g.beginPath();
-      g.moveTo(10, 20);
-      g.lineTo(w / 2, h / 2);
-      g.lineTo(w - 18, 20);
-      g.stroke();
-
-      // Sello central con corazón
-      g.fillStyle = "#ff758f";
-      g.beginPath();
-      g.arc(w / 2, h / 2, 38, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "#ffe680";
-      g.lineWidth = 4;
-      g.stroke();
-
-      drawPlane(g, w / 2, h / 2 + 125, 1.1, -0.3);
-    });
-
+    const br = bg.getImageData(0, 0, WH, TH).data;
     return [fl, fr, br];
   }
 
@@ -289,7 +421,7 @@
     STAR_CH = [".", ":", "+", "*"].map((ch) => RAMP.indexOf(ch)).filter((i) => i >= 0);
   }
 
-  // ---------- la postal doblada (perspectiva por columnas) ----------
+  // ---------- La postal doblada (perspectiva por columnas) ----------
   let FL, FR, BR;
   const out = new Float32Array(VW * VH * 3);
 
@@ -370,7 +502,7 @@
     return Math.PI - (0.03 * (1 + Math.sin(2 * t))) / 2;
   }
 
-  // ---------- a caracteres ----------
+  // ---------- Conversión a caracteres ----------
   const cv = document.getElementById("c");
   const ctx = cv.getContext("2d");
   const img = ctx.createImageData(COLS * CW, ROWS * CH);
@@ -437,7 +569,7 @@
     ctx.putImageData(img, 0, 0);
   }
 
-  // ---------- música: caja de música (vals en Do mayor) ----------
+  // ---------- Música: caja de música (vals en Do mayor) ----------
   const BEAT = CYCLE / 24;
   const BARS = [
     [48, [64, 67], [[0, 76], [1.5, 74], [2, 72]]],
@@ -501,63 +633,3 @@
     if (!musicOn || !actx || paused) return;
     const from = scheduledTo, to = time + 0.6;
     if (to <= from) return;
-    for (let c = Math.floor(from / CYCLE); c <= Math.floor(to / CYCLE); c++) {
-      for (const n of NOTES) {
-        const at = c * CYCLE + n.b * BEAT;
-        if (at >= from && at < to) note(n.m, actx.currentTime + Math.max(0.01, at - time), n.v, n.d * BEAT * 1.5);
-      }
-    }
-    scheduledTo = to;
-  }
-
-  // ---------- bucle ----------
-  let time = 0, paused = false, last = 0, ready = false;
-  const hint = document.getElementById("hint");
-
-  function draw() {
-    const t = ((time % CYCLE) + CYCLE) % CYCLE;
-    render(phiOf(t), 5 * Math.sin(1.1 * t));
-    toAscii(t);
-  }
-  function tick(now) {
-    const dt = Math.min(0.1, (now - last) / 1000);
-    last = now;
-    if (!paused) { time += dt; draw(); scheduleMusic(); }
-    requestAnimationFrame(tick);
-  }
-  function setPaused(p) {
-    paused = p;
-    if (actx && musicOn) { if (p) actx.suspend(); else actx.resume(); }
-    hint.textContent = p ? "en pausa · toca para seguir" : "toca la postal para pausar";
-  }
-  document.getElementById("stage").addEventListener("click", () => ready && setPaused(!paused));
-  window.__seek = (t) => { time = t; scheduledTo = t; draw(); };
-
-  const musBtn = document.getElementById("mus");
-  musBtn.addEventListener("click", async () => {
-    if (!actx && !initAudio()) { musBtn.textContent = "tu navegador no reproduce audio"; musBtn.disabled = true; return; }
-    musicOn = !musicOn;
-    musBtn.setAttribute("aria-pressed", String(musicOn));
-    musBtn.textContent = musicOn ? "♪ música: encendida" : "♪ música: apagada";
-    if (musicOn) {
-      master.gain.cancelScheduledValues(actx.currentTime); master.gain.value = 0.5;
-      scheduledTo = time;
-      if (!paused) await actx.resume();
-    } else {
-      master.gain.setTargetAtTime(0, actx.currentTime, 0.08);
-    }
-  });
-
-  [FL, FR, BR] = buildTextures();
-  buildAtlas();
-  ready = true;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    time = 7; draw(); setPaused(true);
-    hint.textContent = "animación en pausa · toca para empezar";
-  }
-  last = performance.now();
-  requestAnimationFrame(tick);
-  })();
-  </script>
-</body>
-</html>
