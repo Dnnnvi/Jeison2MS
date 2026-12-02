@@ -3,7 +3,6 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="claude:viewport-fit-sides" content="cover">
   <title>Postal a distancia</title>
   <style>
     :root {
@@ -90,7 +89,7 @@
     return { r, c, ph, sp };
   });
 
-  // ---------- Dibujo fiel de tu estampilla (562 x 667 dividida en FL y FR) ----------
+  // ---------- Dibujo de la estampilla (562 x 667 dividida en FL y FR) ----------
   function strokePoly(g, pts, close = false) {
     g.beginPath();
     g.moveTo(pts[0][0], pts[0][1]);
@@ -113,12 +112,10 @@
   }
 
   function buildStampOutline() {
-    // Borde dentado rectangular con ligero trazo orgánico a mano
     const xL = 64, xR = 498, yT = 76, yB = 590, tooth = 24;
     const topN = 8, sideN = 9;
     const pts = [];
 
-    // Borde superior (izquierda a derecha)
     pts.push([xL - 8, yT]);
     for (let i = 0; i < topN; i++) {
       const a = xL + (i + 0.14) * ((xR - xL) / topN);
@@ -128,7 +125,6 @@
     }
     pts.push([xR, yT]);
 
-    // Borde derecho (arriba a abajo)
     for (let i = 0; i < sideN; i++) {
       const a = yT + (i + 0.15) * ((yB - yT) / sideN);
       const b = yT + (i + 0.63) * ((yB - yT) / sideN);
@@ -137,7 +133,6 @@
     }
     pts.push([xR, yB]);
 
-    // Borde inferior (derecha a izquierda)
     for (let i = topN - 1; i >= 0; i--) {
       const b = xL + (i + 0.72) * ((xR - xL) / topN);
       const a = xL + (i + 0.22) * ((xR - xL) / topN);
@@ -146,7 +141,6 @@
     }
     pts.push([xL, yB]);
 
-    // Borde izquierdo (abajo a arriba)
     for (let i = sideN - 1; i >= 0; i--) {
       const b = yT + (i + 0.74) * ((yB - yT) / sideN);
       const a = yT + (i + 0.24) * ((yB - yT) / sideN);
@@ -160,81 +154,55 @@
     g.lineCap = "round";
     g.lineJoin = "round";
 
-    // "2 MS" arriba a la izquierda
+    // "2 MS"
     g.strokeStyle = "#cfc7ee";
     g.lineWidth = 4.6;
-    // 2
     strokeCurve(g, [[114, 134], [122, 126], [130, 133], [123, 144], [113, 152], [131, 151]]);
-    // M
     strokePoly(g, [[143, 151], [144, 128], [152, 141], [160, 127], [161, 151]]);
-    // S
     strokeCurve(g, [[178, 128], [169, 128], [169, 138], [178, 141], [177, 150], [167, 150]]);
 
     // "A distancia"
     g.strokeStyle = "#ffcad4";
     g.lineWidth = 5.4;
-    // A
     strokePoly(g, [[132, 195], [149, 166], [159, 194]]);
     strokePoly(g, [[132, 185], [165, 181]]);
-    // d
     strokeCurve(g, [[197, 183], [186, 184], [185, 194], [196, 193], [199, 166], [199, 195]]);
-    // i
     strokePoly(g, [[211, 183], [211, 194]]);
     strokePoly(g, [[211, 173], [211, 175]]);
-    // s
     strokeCurve(g, [[231, 182], [222, 182], [222, 188], [231, 190], [230, 195], [221, 195]]);
-    // t
     strokePoly(g, [[244, 170], [244, 195]]);
     strokePoly(g, [[238, 181], [252, 180]]);
-    // a
     strokeCurve(g, [[270, 183], [260, 183], [259, 193], [269, 192], [271, 183], [272, 194]]);
-    // n
     strokeCurve(g, [[283, 194], [283, 183], [292, 182], [294, 194]]);
-    // c
     strokeCurve(g, [[316, 182], [306, 183], [306, 193], [316, 193]]);
-    // i
     strokePoly(g, [[327, 183], [327, 194]]);
     strokePoly(g, [[327, 173], [327, 175]]);
-    // a
     strokeCurve(g, [[351, 183], [340, 183], [339, 193], [349, 192], [352, 183], [353, 194]]);
 
-    // "não" a la derecha debajo de "distancia"
+    // "não"
     g.strokeStyle = "#ffe680";
     g.lineWidth = 5.4;
-    // tilde ~
     strokeCurve(g, [[349, 219], [356, 214], [364, 220], [371, 215]]);
-    // n
     strokeCurve(g, [[349, 243], [350, 229], [361, 228], [363, 243]]);
-    // a
     strokeCurve(g, [[384, 230], [374, 230], [373, 242], [383, 241], [385, 230], [386, 243]]);
-    // o
     strokeCurve(g, [[402, 229], [394, 231], [395, 242], [405, 241], [404, 229]]);
 
-    // "nos" abajo a la izquierda
+    // "nos"
     g.strokeStyle = "#ffe680";
     g.lineWidth = 5.4;
-    // n
     strokeCurve(g, [[125, 476], [127, 459], [138, 458], [139, 475]]);
-    // o
     strokeCurve(g, [[155, 460], [147, 462], [148, 474], [158, 473], [157, 460]]);
-    // s
     strokeCurve(g, [[177, 460], [167, 460], [167, 467], [177, 469], [176, 475], [166, 475]]);
 
-    // "separa" abajo al centro
+    // "separa"
     g.strokeStyle = "#ffcad4";
     g.lineWidth = 5.6;
-    // s
     strokeCurve(g, [[222, 520], [211, 520], [211, 527], [222, 530], [220, 537], [209, 537]]);
-    // e
     strokeCurve(g, [[232, 528], [244, 527], [242, 520], [232, 522], [233, 535], [244, 535]]);
-    // p
     strokePoly(g, [[256, 520], [256, 546]]);
     strokeCurve(g, [[256, 521], [268, 520], [269, 531], [256, 533]]);
-    // a
     strokeCurve(g, [[292, 521], [280, 521], [279, 534], [291, 533], [293, 521], [294, 535]]);
-    // r
     strokeCurve(g, [[306, 535], [306, 521], [315, 520], [319, 523]]);
-    // a
     strokeCurve(g, [[340, 521], [328, 521], [327, 534], [339, 533], [341, 521], [342, 535]]);
   }
 
@@ -242,7 +210,7 @@
     g.lineCap = "round";
     g.lineJoin = "round";
 
-    // Fuselaje central apuntando arriba (x ≈ 281)
+    // Fuselaje central
     g.strokeStyle = "#7bdff2";
     g.lineWidth = 6;
     strokeCurve(g, [
@@ -250,18 +218,18 @@
       [291, 255], [293, 315], [294, 444]
     ]);
 
-    // Líneas de sombreado horizontal en el lado izquierdo del fuselaje
+    // Sombreado horizontal en fuselaje
     g.lineWidth = 3.6;
     for (let y = 356; y <= 438; y += 11) {
       strokePoly(g, [[269, y], [281, y - 2]]);
     }
 
-    // Ala izquierda (barrida hacia abajo)
+    // Ala izquierda
     g.strokeStyle = "#7bdff2";
     g.lineWidth = 6;
     strokePoly(g, [[267, 314], [142, 391], [146, 415], [268, 353]]);
 
-    // Sombreado diagonal en el ala izquierda
+    // Sombreado diagonal en ala izquierda
     g.lineWidth = 3.5;
     for (let i = 0; i < 8; i++) {
       const t = 0.14 + i * 0.1;
@@ -274,7 +242,7 @@
     g.lineWidth = 6;
     strokePoly(g, [[295, 314], [420, 391], [416, 415], [294, 353]]);
 
-    // 4 turbinas sobre las alas + rayitas superiores
+    // 4 turbinas
     g.strokeStyle = "#ffe680";
     g.lineWidth = 5;
     const engines = [
@@ -291,17 +259,14 @@
       g.lineWidth = 5;
     }
 
-    // Estabilizadores de cola
+    // Cola
     g.strokeStyle = "#7bdff2";
     g.lineWidth = 5.5;
-    // Cola izquierda
     strokePoly(g, [[269, 444], [218, 472], [220, 492], [278, 474]]);
-    // Cola derecha
     strokePoly(g, [[294, 444], [345, 472], [343, 492], [285, 474]]);
-    // Timón vertical central
     strokePoly(g, [[281, 452], [281, 487]]);
 
-    // Sombreado horizontal en ambos lados de la cola
+    // Sombreado en cola
     g.lineWidth = 3.3;
     for (let i = 0; i < 3; i++) {
       const y = 468 + i * 8;
@@ -317,11 +282,9 @@
     cv.height = fullH;
     const g = cv.getContext("2d", { willReadFrequently: true });
 
-    // Fondo negro fuera de la estampilla para que se vean las estrellas
     g.fillStyle = "#000000";
     g.fillRect(0, 0, fullW, fullH);
 
-    // Relleno sutil dentro de la estampilla para darle textura de papel
     const stampPts = buildStampOutline();
     g.fillStyle = "#16122b";
     g.beginPath();
@@ -330,19 +293,19 @@
     g.closePath();
     g.fill();
 
-    // Contorno dentado de la estampilla
+    // Contorno dentado
     g.strokeStyle = "#b996ff";
     g.lineWidth = 6.2;
     g.lineJoin = "round";
     g.lineCap = "round";
     strokePoly(g, stampPts, true);
 
-    // Marco interior rectangular
+    // Marco interior
     g.strokeStyle = "#cfc7ee";
     g.lineWidth = 5.5;
     strokePoly(g, [[96, 110], [466, 110], [466, 556], [96, 556]], true);
 
-    // Estrella brillante arriba a la derecha con tallo vertical largo
+    // Estrella superior derecha
     g.strokeStyle = "#ffe680";
     g.lineWidth = 4.6;
     strokePoly(g, [[416, 123], [416, 195]]);
@@ -350,7 +313,6 @@
     strokePoly(g, [[406, 138], [426, 158]]);
     strokePoly(g, [[426, 138], [406, 158]]);
 
-    // Textos manuscritos y avión central
     drawHandLettering(g);
     drawAirplane(g);
 
@@ -370,7 +332,6 @@
     bg.lineWidth = 6;
     bg.strokeRect(2, 80, WH - 52, 506);
 
-    // Matasellos y ondas en el reverso
     bg.strokeStyle = "#ffe680";
     bg.lineWidth = 4.5;
     bg.beginPath();
@@ -633,3 +594,63 @@
     if (!musicOn || !actx || paused) return;
     const from = scheduledTo, to = time + 0.6;
     if (to <= from) return;
+    for (let c = Math.floor(from / CYCLE); c <= Math.floor(to / CYCLE); c++) {
+      for (const n of NOTES) {
+        const at = c * CYCLE + n.b * BEAT;
+        if (at >= from && at < to) note(n.m, actx.currentTime + Math.max(0.01, at - time), n.v, n.d * BEAT * 1.5);
+      }
+    }
+    scheduledTo = to;
+  }
+
+  // ---------- Bucle principal ----------
+  let time = 0, paused = false, last = 0, ready = false;
+  const hint = document.getElementById("hint");
+
+  function draw() {
+    const t = ((time % CYCLE) + CYCLE) % CYCLE;
+    render(phiOf(t), 5 * Math.sin(1.1 * t));
+    toAscii(t);
+  }
+  function tick(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (!paused) { time += dt; draw(); scheduleMusic(); }
+    requestAnimationFrame(tick);
+  }
+  function setPaused(p) {
+    paused = p;
+    if (actx && musicOn) { if (p) actx.suspend(); else actx.resume(); }
+    hint.textContent = p ? "en pausa · toca para seguir" : "toca la postal para pausar";
+  }
+  document.getElementById("stage").addEventListener("click", () => ready && setPaused(!paused));
+  window.__seek = (t) => { time = t; scheduledTo = t; draw(); };
+
+  const musBtn = document.getElementById("mus");
+  musBtn.addEventListener("click", async () => {
+    if (!actx && !initAudio()) { musBtn.textContent = "tu navegador no reproduce audio"; musBtn.disabled = true; return; }
+    musicOn = !musicOn;
+    musBtn.setAttribute("aria-pressed", String(musicOn));
+    musBtn.textContent = musicOn ? "♪ música: encendida" : "♪ música: apagada";
+    if (musicOn) {
+      master.gain.cancelScheduledValues(actx.currentTime); master.gain.value = 0.5;
+      scheduledTo = time;
+      if (!paused) await actx.resume();
+    } else {
+      master.gain.setTargetAtTime(0, actx.currentTime, 0.08);
+    }
+  });
+
+  [FL, FR, BR] = buildTextures();
+  buildAtlas();
+  ready = true;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    time = 7; draw(); setPaused(true);
+    hint.textContent = "animación en pausa · toca para empezar";
+  }
+  last = performance.now();
+  requestAnimationFrame(tick);
+  })();
+  </script>
+</body>
+</html>
